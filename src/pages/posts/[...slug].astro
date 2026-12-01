@@ -22,6 +22,7 @@ import GrandmaTimeFilm from "@/components/article/GrandmaTimeFilm.svelte";
 import MonthlyExperiment from "@/components/article/MonthlyExperiment.svelte";
 import CoverImage from "@/components/common/CoverImage.astro";
 import PostMetadata from "@/components/layout/PostMeta.astro";
+import PostEditEntry from "@/components/manage/PostEditEntry.svelte";
 import RecommendedPost from "@/components/misc/RecommendedPost.astro";
 import SharePoster from "@/components/misc/SharePoster.svelte";
 import { getEnabledFriends } from "@/config";
@@ -47,6 +48,18 @@ export async function getStaticPaths() {
 }
 
 const { entry } = Astro.props;
+
+// 「编辑本文」入口需要仓库相对路径：优先用 filePath，拿不到时按 glob 约定反推
+// （Windows 上 filePath 可能出现反斜杠，先统一成正斜杠，否则 /write/ 拼出来的路径读不到文件）
+const postEditPath = (() => {
+	const raw = (entry as { filePath?: string }).filePath;
+	const hasDir = Boolean(raw && (raw.includes("/") || raw.includes("\\")));
+	if (raw && hasDir) {
+		return raw.replace(/\\/g, "/");
+	}
+	return `src/content/posts/${entry.id}.md`;
+})();
+
 const { Content, headings } = await render(entry);
 
 const { remarkPluginFrontmatter } = await render(entry);
@@ -295,6 +308,11 @@ if (entry.id === "monthly-2026-08") {
         >
           {entry.data.title}
         </div>
+      </div>
+
+      <!-- 管理入口：登录后才渲染，直达 /write/?edit= 修改本文 -->
+      <div class="onload-animation">
+        <PostEditEntry path={postEditPath} />
       </div>
 
       <!-- metadata -->
